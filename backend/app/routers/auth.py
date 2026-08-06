@@ -5,9 +5,17 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.config import settings
-from app.core.security import verify_password, create_access_token
-from app.crud.user import get_user_by_email, create_user
-from app.schemas.user import UserCreate, UserLogin, UserResponse, Token
+from app.core.security import verify_password, create_access_token, get_current_user
+from app.crud.user import get_user_by_email, get_user_by_username, create_user
+from app.schemas.user import (
+    UserCreate,
+    UserLogin,
+    UserResponse,
+    UserWithPelangganResponse,
+    PelangganInfo,
+    Token,
+)
+from app.models.user import User
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
@@ -17,26 +25,35 @@ router = APIRouter(prefix="/auth", tags=["Authentication"])
     response_model=UserResponse,
     status_code=status.HTTP_201_CREATED,
     summary="Registrasi User Baru",
-    description="Membuat akun user baru dengan nama, email, dan password. "
-    "Email harus unik dan belum pernah terdaftar sebelumnya.",
+    description="Membuat akun user baru (pelanggan) beserta data pelanggan. "
+    "Username dan email harus unik.",
 )
 def register(user_data: UserCreate, db: Session = Depends(get_db)):
     """
-    Registrasi user baru.
-    
-    - **nama**: Nama lengkap user (min 2 karakter)
+    Registrasi user baru (pelanggan).
+
+    - **username**: Username unik (min 3 karakter)
     - **email**: Email valid dan unik
     - **password**: Password minimal 6 karakter
+    - **nm_pelanggan**: Nama lengkap pelanggan
+    - **nik_ktp**: NIK KTP (opsional)
+    - **hp**: Nomor HP (opsional)
+    - **alamat_ktp**: Alamat KTP (opsional)
     """
-    # Cek apakah email sudah terdaftar
-    existing_user = get_user_by_email(db, email=user_data.email)
-    if existing_user:
+    # Cek username sudah terpakai
+    if get_user_by_username(db, username=user_data.username):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Username sudah digunakan",
+        )
+
+    # Cek email sudah terdaftar
+    if get_user_by_email(db, email=user_data.email):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Email sudah terdaftar",
         )
 
-    # Buat user baru
     new_user = create_user(db, user_data)
     return new_user
 
@@ -51,13 +68,8 @@ def register(user_data: UserCreate, db: Session = Depends(get_db)):
 def login(user_data: UserLogin, db: Session = Depends(get_db)):
     """
     Login user dan dapatkan JWT token.
-    
-    - **email**: Email yang sudah terdaftar
-    - **password**: Password yang benar
-    
-    Returns JWT access token yang berlaku selama waktu yang dikonfigurasi.
+    Berlaku untuk semua role (pelanggan & admin).
     """
-    # Cari user berdasarkan email
     user = get_user_by_email(db, email=user_data.email)
     if not user:
         raise HTTPException(
@@ -66,19 +78,48 @@ def login(user_data: UserLogin, db: Session = Depends(get_db)):
             headers={"WWW-Authenticate": "Bearer"},
         )
 
-    # Verifikasi password
-    if not verify_password(user_data.password, user.hashed_password):
+    if not verify_password(user_data.password, user.password):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Email atau password salah",
             headers={"WWW-Authenticate": "Bearer"},
         )
 
-    # Buat JWT token
     access_token_expires = timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
     access_token = create_access_token(
-        data={"sub": user.email},
+        data={"sub": user.email, "role": user.role},
         expires_delta=access_token_expires,
     )
 
     return Token(access_token=access_token, token_type="bearer")
+
+
+@router.get(
+    "/me",
+    response_model=UserWithPelangganResponse,
+    summary="Get Profil User",
+    description="Mendapatkan data profil user yang sedang login beserta data pelanggan.",
+)
+def get_me(current_user: User = Depends(get_current_user)):
+    """
+    Mendapatkan profil user yang sedang login.
+
+    **Autentikasi diperlukan**: Bearer Token (JWT)
+    """
+    pelanggan_info = None
+    if current_user.pelanggan:
+        pelanggan_info = PelangganInfo(
+            id_pelanggan=current_user.pelanggan.id_pelanggan,
+            nm_pelanggan=current_user.pelanggan.nm_pelanggan,
+            nik_ktp=current_user.pelanggan.nik_ktp,
+            hp=current_user.pelanggan.hp,
+            alamat_ktp=current_user.pelanggan.alamat_ktp,
+        )
+
+    return UserWithPelangganResponse(
+        id_user=current_user.id_user,
+        username=current_user.username,
+        email=current_user.email,
+        role=current_user.role,
+        pelanggan=pelanggan_info,
+    )

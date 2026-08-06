@@ -1,0 +1,115 @@
+/* ═══════════════════════════════════════════════════════════════════════════════
+   History Page Styles
+   ═══════════════════════════════════════════════════════════════════════════════ */
+
+.history-header {
+  background: var(--color-primary-gradient);
+  padding: var(--space-xl) var(--space-xl) var(--space-xl);
+  color: white;
+  position: relative;
+  overflow: hidden;
+}
+
+.history-header::before {
+  content: '';
+  position: absolute;
+  top: -30px;
+  right: -30px;
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.history-header-top {
+  margin-bottom: var(--space-xl);
+  position: relative;
+  z-index: 1;
+}
+
+.history-header-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  opacity: 0.9;
+  margin-bottom: var(--space-md);
+}
+
+.history-title {
+  font-size: var(--font-size-2xl);
+  font-weight: 800;
+  margin-bottom: var(--space-xs);
+}
+
+.history-subtitle {
+  font-size: var(--font-size-sm);
+  opacity: 0.8;
+}
+
+/* ─── Filter Tabs ─────────────────────────────────────────────────────────── */
+.history-tabs {
+  background: rgba(255, 255, 255, 0.12) !important;
+  margin-bottom: var(--space-lg) !important;
+}
+
+.history-tabs .tab {
+  color: rgba(255, 255, 255, 0.7);
+  font-size: var(--font-size-xs);
+  padding: var(--space-sm) var(--space-sm);
+}
+
+.history-tabs .tab.active {
+  background: white !important;
+  color: var(--color-primary) !important;
+}
+
+/* ─── Summary Card ────────────────────────────────────────────────────────── */
+.history-summary {
+  background: rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: var(--radius-xl);
+  padding: var(--space-xl);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: relative;
+  z-index: 1;
+}
+
+.history-summary-label {
+  font-size: var(--font-size-xs);
+  opacity: 0.85;
+  display: block;
+  margin-bottom: var(--space-xs);
+}
+
+.history-summary-value {
+  font-size: var(--font-size-3xl);
+  font-weight: 800;
+  letter-spacing: -0.5px;
+}
+
+.history-summary-value small {
+  font-size: var(--font-size-base);
+  font-weight: 500;
+  opacity: 0.8;
+}
+
+.history-summary-reward {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: var(--space-sm) var(--space-md);
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: var(--radius-lg);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+}
+
+/* ─── Content ─────────────────────────────────────────────────────────────── */
+.history-content {
+  padding-top: var(--space-xl) !important;
+}

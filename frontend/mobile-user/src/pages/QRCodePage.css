@@ -1,0 +1,167 @@
+/* ═══════════════════════════════════════════════════════════════════════════════
+   QR Code Page Styles
+   ═══════════════════════════════════════════════════════════════════════════════ */
+
+.header-back {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.15);
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background var(--transition-fast);
+}
+
+.header-back:hover {
+  background: rgba(255, 255, 255, 0.25);
+}
+
+.header-title {
+  font-size: var(--font-size-lg);
+  font-weight: 700;
+}
+
+/* ─── QR Content ──────────────────────────────────────────────────────────── */
+.qr-content {
+  padding-top: var(--space-3xl) !important;
+}
+
+/* ─── Pre-Generate State ──────────────────────────────────────────────────── */
+.qr-generate-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.qr-illustration {
+  margin-bottom: var(--space-3xl);
+}
+
+.qr-placeholder {
+  width: 160px;
+  height: 160px;
+  background: var(--color-card);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.qr-placeholder::before {
+  content: '';
+  position: absolute;
+  inset: -8px;
+  border: 3px dashed var(--color-primary-lighter);
+  border-radius: calc(var(--radius-xl) + 8px);
+  animation: pulse 2s ease-in-out infinite;
+}
+
+.qr-placeholder-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  padding: 30px;
+}
+
+.qr-placeholder-dot {
+  width: 24px;
+  height: 24px;
+  border-radius: 4px;
+  background: var(--color-primary-lighter);
+}
+
+.qr-placeholder-dot:nth-child(odd) {
+  background: var(--color-primary);
+  opacity: 0.2;
+}
+
+.qr-generate-title {
+  font-size: var(--font-size-2xl);
+  font-weight: 800;
+  color: var(--color-text-primary);
+  margin-bottom: var(--space-sm);
+}
+
+.qr-generate-desc {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  max-width: 280px;
+  line-height: 1.6;
+  margin-bottom: var(--space-3xl);
+}
+
+/* ─── QR Display State ────────────────────────────────────────────────────── */
+.qr-display {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.qr-card {
+  background: var(--color-card);
+  border-radius: var(--radius-2xl);
+  padding: var(--space-3xl) var(--space-3xl) var(--space-xl);
+  box-shadow: var(--shadow-xl);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: 320px;
+  margin-bottom: var(--space-xl);
+  border: 1px solid var(--color-border-light);
+}
+
+.qr-card-inner {
+  padding: var(--space-xl);
+  background: linear-gradient(135deg, rgba(27, 107, 58, 0.03) 0%, rgba(27, 107, 58, 0.08) 100%);
+  border-radius: var(--radius-xl);
+  margin-bottom: var(--space-xl);
+}
+
+.qr-user-info {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  padding-top: var(--space-lg);
+  border-top: 1px solid var(--color-border-light);
+  width: 100%;
+}
+
+.qr-user-name {
+  font-size: var(--font-size-base);
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.qr-user-id {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-tertiary);
+  font-weight: 500;
+}
+
+.qr-timer {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-lg);
+  background: var(--color-warning-light);
+  color: var(--color-warning);
+  border-radius: var(--radius-xl);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  margin-bottom: var(--space-xl);
+}
+
+.qr-instruction {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  text-align: center;
+  max-width: 300px;
+  line-height: 1.6;
+  margin-bottom: var(--space-2xl);
+}

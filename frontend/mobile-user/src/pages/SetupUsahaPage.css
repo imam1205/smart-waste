@@ -1,0 +1,25 @@
+/* SetupUsahaPage.css */
+
+.setup-usaha-page {
+  /* Inherits from auth-page but we can add specific padding if needed */
+  padding-bottom: 24px;
+}
+
+.usaha-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.btn-outline {
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: var(--text-secondary);
+}
+
+.btn-outline:hover:not(:disabled) {
+  border-color: rgba(255, 255, 255, 0.4);
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.05);
+}

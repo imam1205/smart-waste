@@ -1,0 +1,50 @@
+# Frontend Mobile User Dependencies - Smart Waste Management System
+# Generated: 2026-08-07
+# Framework: React + Vite + Capacitor (JavaScript/Node.js - Mobile App)
+#
+# NOTE: This is NOT a Python requirements file.
+# For Node.js projects, use package.json and package-lock.json
+# to manage dependencies. Run: npm install
+
+# =====================
+# DEPENDENCIES (package.json)
+# =====================
+# @capacitor/android: ^8.4.1       - Capacitor Android support
+# @capacitor/core: ^8.4.1          - Capacitor core
+# lucide-react: ^1.16.0            - Icon library
+# qrcode.react: ^4.2.0             - QR Code generator
+# react: ^19.2.6                   - React core
+# react-dom: ^19.2.6               - React DOM
+# react-hot-toast: ^2.6.0          - Toast notifications
+# react-router-dom: ^7.15.1        - Client-side routing
+
+# =====================
+# DEV DEPENDENCIES (package.json)
+# =====================
+# @capacitor/cli: ^7.6.7           - Capacitor CLI tools
+# @eslint/js: ^10.0.1              - ESLint JS plugin
+# @types/react: ^19.2.14           - React TypeScript types
+# @types/react-dom: ^19.2.3        - React DOM TypeScript types
+# @vitejs/plugin-react: ^6.0.1     - Vite React plugin
+# eslint: ^10.3.0                  - Linting
+# eslint-plugin-react-hooks: ^7.1.1 - React hooks lint rules
+# eslint-plugin-react-refresh: ^0.5.2 - React refresh lint rules
+# globals: ^17.6.0                 - Global variables for ESLint
+# vite: ^8.0.12                    - Build tool
+
+# =====================
+# HOW TO INSTALL
+# =====================
+# 1. Make sure Node.js >= 18 and npm are installed
+# 2. Navigate to frontend/mobile-user directory
+# 3. Run: npm install
+# 4. To start dev server: npm run dev
+# 5. To build for production: npm run build
+# 6. For Android: npx cap sync android && npx cap open android
+
+# =====================
+# SYSTEM REQUIREMENTS
+# =====================
+# Node.js: >= 18.x
+# npm: >= 9.x
+# For Android build: Android Studio + JDK 17

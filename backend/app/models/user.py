@@ -1,31 +1,31 @@
-from datetime import datetime
-
-from sqlalchemy import Column, Integer, String, Float, DateTime
+from sqlalchemy import Column, BigInteger, String, ForeignKey
 from sqlalchemy.orm import relationship
-
 from app.core.database import Base
 
 
 class User(Base):
     """
-    Model tabel Users.
-    Menyimpan data pengguna termasuk saldo insentif digital.
+    Model tabel user.
+    Menyimpan data login/akun (username, password, email, role).
+    Terhubung ke tabel pelanggan via id_pelanggan.
     """
 
-    __tablename__ = "users"
+    __tablename__ = "user"
 
-    id = Column(Integer, primary_key=True, index=True, autoincrement=True)
-    nama = Column(String(100), nullable=False)
-    email = Column(String(150), unique=True, nullable=False, index=True)
-    hashed_password = Column(String(255), nullable=False)
-    balance = Column(Float, default=0.0, nullable=False)
-    created_at = Column(
-        DateTime, default=datetime.utcnow, nullable=False
+    id_user = Column(BigInteger, primary_key=True, index=True, autoincrement=True)
+    id_pelanggan = Column(
+        BigInteger,
+        ForeignKey("pelanggan.id_pelanggan"),
+        nullable=True,
+        index=True,
     )
+    username = Column(String(255), unique=True, nullable=False, index=True)
+    password = Column(String(255), nullable=False, comment="Hashed password")
+    email = Column(String(255), unique=True, nullable=False, index=True)
+    role = Column(String(255), nullable=False, default="pelanggan")
 
     # Relationships
-    qr_tokens = relationship("QRToken", back_populates="user", cascade="all, delete-orphan")
-    deposits = relationship("Deposit", back_populates="user", cascade="all, delete-orphan")
+    pelanggan = relationship("Pelanggan", back_populates="user")
 
     def __repr__(self):
-        return f"<User(id={self.id}, nama='{self.nama}', email='{self.email}')>"
+        return f"<User(id={self.id_user}, username='{self.username}', role='{self.role}')>"

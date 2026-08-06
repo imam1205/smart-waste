@@ -4,14 +4,11 @@ from typing import Optional
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 from jose import JWTError, jwt
-from passlib.context import CryptContext
+import bcrypt
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.core.database import get_db
-
-# Password hashing context using bcrypt
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 # OAuth2 scheme — expects token in Authorization: Bearer <token>
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
@@ -19,22 +16,22 @@ oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
 
 def hash_password(plain_password: str) -> str:
     """Hash password menggunakan bcrypt."""
-    return pwd_context.hash(plain_password)
+    return bcrypt.hashpw(plain_password.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
 
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
     """Verifikasi password plain terhadap hash yang tersimpan."""
-    return pwd_context.verify(plain_password, hashed_password)
+    return bcrypt.checkpw(plain_password.encode("utf-8"), hashed_password.encode("utf-8"))
 
 
 def create_access_token(data: dict, expires_delta: Optional[timedelta] = None) -> str:
     """
     Buat JWT access token.
-    
+
     Args:
         data: Payload data (biasanya berisi 'sub' dengan user email)
         expires_delta: Durasi token berlaku
-    
+
     Returns:
         Encoded JWT token string
     """
@@ -59,7 +56,7 @@ def get_current_user(
     """
     Dependency untuk mendapatkan user yang sedang login dari JWT token.
     Digunakan di endpoint yang memerlukan autentikasi.
-    
+
     Raises:
         HTTPException 401: Jika token tidak valid atau user tidak ditemukan
     """

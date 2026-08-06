@@ -1,0 +1,192 @@
+/* ═══════════════════════════════════════════════════════════════════════════════
+   Deposit (Konfirmasi Setoran) Page Styles
+   ═══════════════════════════════════════════════════════════════════════════════ */
+
+.deposit-header-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+}
+
+.deposit-content {
+  padding-top: var(--space-2xl) !important;
+}
+
+.deposit-title {
+  font-size: var(--font-size-xl);
+  font-weight: 800;
+  color: var(--color-text-primary);
+  margin-bottom: var(--space-xs);
+}
+
+.deposit-subtitle {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  margin-bottom: var(--space-2xl);
+  line-height: 1.5;
+}
+
+/* ─── User Info ───────────────────────────────────────────────────────────── */
+.deposit-user-info {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  padding: var(--space-lg);
+  background: var(--color-card);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  margin-bottom: var(--space-2xl);
+}
+
+.deposit-user-name {
+  display: block;
+  font-size: var(--font-size-base);
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.deposit-user-date {
+  display: block;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-tertiary);
+}
+
+/* ─── Weight Card ─────────────────────────────────────────────────────────── */
+.deposit-weight-card {
+  background: var(--color-card);
+  border-radius: var(--radius-xl);
+  padding: var(--space-2xl);
+  box-shadow: var(--shadow-md);
+  text-align: center;
+  margin-bottom: var(--space-lg);
+  border: 2px solid var(--color-primary-lighter);
+}
+
+.deposit-weight-label {
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  color: var(--color-text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  display: block;
+  margin-bottom: var(--space-md);
+}
+
+.deposit-weight-value {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: var(--space-sm);
+  color: var(--color-primary);
+}
+
+.deposit-weight-value svg {
+  color: var(--color-primary-light);
+  align-self: center;
+}
+
+.deposit-weight-value span {
+  font-size: 48px;
+  font-weight: 800;
+  letter-spacing: -2px;
+}
+
+.deposit-weight-value small {
+  font-size: var(--font-size-xl);
+  font-weight: 500;
+  color: var(--color-text-secondary);
+}
+
+/* ─── Reward Badge ────────────────────────────────────────────────────────── */
+.deposit-reward-badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-sm);
+  padding: var(--space-md) var(--space-xl);
+  background: var(--color-success-light);
+  color: var(--color-success);
+  border-radius: var(--radius-xl);
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  margin-bottom: var(--space-2xl);
+}
+
+/* ─── Status Timeline ─────────────────────────────────────────────────────── */
+.deposit-status {
+  background: var(--color-card);
+  border-radius: var(--radius-xl);
+  padding: var(--space-xl);
+  box-shadow: var(--shadow-card);
+  margin-bottom: var(--space-2xl);
+}
+
+.deposit-status-title {
+  font-size: var(--font-size-base);
+  font-weight: 700;
+  color: var(--color-text-primary);
+  margin-bottom: var(--space-xl);
+}
+
+.status-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+  position: relative;
+  padding-left: var(--space-sm);
+}
+
+.status-timeline::before {
+  content: '';
+  position: absolute;
+  left: 15px;
+  top: 20px;
+  bottom: 20px;
+  width: 2px;
+  background: var(--color-success-light);
+}
+
+.status-item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-md);
+  position: relative;
+  z-index: 1;
+}
+
+.status-dot {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-full);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: var(--color-border-light);
+  color: var(--color-text-tertiary);
+}
+
+.status-item.completed .status-dot {
+  background: var(--color-success-light);
+  color: var(--color-success);
+}
+
+.status-info {
+  display: flex;
+  flex-direction: column;
+  padding-top: 4px;
+}
+
+.status-label {
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  color: var(--color-text-primary);
+  margin-bottom: 2px;
+}
+
+.status-desc {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-tertiary);
+}

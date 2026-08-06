@@ -1,0 +1,28 @@
+# Frontend Web Admin Dependencies - Smart Waste Management System
+# Generated: 2026-08-07
+# Framework: React + Vite (JavaScript/Node.js)
+#
+# NOTE: This is NOT a Python requirements file.
+# For Node.js projects, use package.json and package-lock.json
+# to manage dependencies. Run: npm install
+
+# =====================
+# DEPENDENCIES (package.json)
+# =====================
+# react: ^19.0.0
+# react-dom: ^19.0.0
+
+# =====================
+# DEV DEPENDENCIES (package.json)
+# =====================
+# @vitejs/plugin-react: ^4.3.4
+# vite: ^6.0.5
+
+# =====================
+# HOW TO INSTALL
+# =====================
+# 1. Make sure Node.js >= 18 and npm are installed
+# 2. Navigate to frontend/web-admin directory
+# 3. Run: npm install
+# 4. To start dev server: npm run dev (runs on port 5174)
+# 5. To build for production: npm run build
