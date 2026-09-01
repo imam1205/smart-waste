@@ -105,12 +105,51 @@ export default function QRCodePage() {
 
             <div className="qr-timer">
               <Timer size={16} />
-              <span>Berlaku selama 15 menit</span>
+              <span>Berlaku 15 menit (1x pakai)</span>
+            </div>
+
+            <div className="qr-waiting-box" style={{
+              background: '#E8F5EC',
+              border: '1px solid #A7F3D0',
+              borderRadius: '12px',
+              padding: '12px 16px',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '10px',
+              marginBottom: '16px',
+            }}>
+              <span className="kiosk-status-dot" style={{
+                width: '10px',
+                height: '10px',
+                borderRadius: '50%',
+                background: '#10B981',
+                boxShadow: '0 0 8px #10B981',
+                display: 'inline-block',
+                flexShrink: 0
+              }} />
+              <div style={{ textAlign: 'left' }}>
+                <p style={{ fontSize: '12px', fontWeight: '700', color: '#145A2F', margin: 0 }}>
+                  Menunggu Scan Mesin Kiosk
+                </p>
+                <span style={{ fontSize: '11px', color: '#2E8B57' }}>
+                  Arahkan ke kamera mesin atau klik tombol di bawah
+                </span>
+              </div>
             </div>
 
             <p className="qr-instruction">
-              Tunjukkan kode ini ke kamera mesin penyetor untuk mulai proses setor minyak jelantah.
+              Tunjukkan kode ini ke kamera mesin penyetor untuk membuka katup dan mulai proses setor minyak jelantah.
             </p>
+
+            <button
+              className="btn btn-primary btn-full btn-lg"
+              style={{ marginBottom: '12px' }}
+              onClick={() => navigate('/deposit/process')}
+              id="btn-goto-deposit-process"
+            >
+              <Droplets size={18} />
+              Mulai Penyetoran Minyak
+            </button>
 
             <button
               className="btn btn-outline btn-full"
@@ -129,3 +168,4 @@ export default function QRCodePage() {
     </div>
   );
 }
+

@@ -7,6 +7,7 @@ from app.models.tarik_dana import TarikDana
 from app.models.harga_minyak import HargaMinyak
 from app.models.simpanan_minyak_pelanggan import SimpananMinyakPelanggan
 from app.models.device import Device
+from app.models.qr_token import QRToken
 
 __all__ = [
     "Pelanggan",
@@ -17,4 +18,5 @@ __all__ = [
     "HargaMinyak",
     "SimpananMinyakPelanggan",
     "Device",
+    "QRToken",
 ]

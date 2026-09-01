@@ -11,6 +11,8 @@ import QRCodePage from './pages/QRCodePage';
 import HistoryPage from './pages/HistoryPage';
 import ProfilePage from './pages/ProfilePage';
 import DepositPage from './pages/DepositPage';
+import DepositProcessPage from './pages/DepositProcessPage';
+import DepositSuccessPage from './pages/DepositSuccessPage';
 import WithdrawPage from './pages/WithdrawPage';
 import SetupUsahaPage from './pages/SetupUsahaPage';
 
@@ -43,6 +45,18 @@ export default function App() {
           <Route path="/deposit" element={
             <ProtectedRoute><DepositPage /></ProtectedRoute>
           } />
+          <Route path="/deposit/process" element={
+            <ProtectedRoute><DepositProcessPage /></ProtectedRoute>
+          } />
+          <Route path="/deposit/success" element={
+            <ProtectedRoute><DepositSuccessPage /></ProtectedRoute>
+          } />
+          <Route path="/deposit-process" element={
+            <ProtectedRoute><DepositProcessPage /></ProtectedRoute>
+          } />
+          <Route path="/deposit-success" element={
+            <ProtectedRoute><DepositSuccessPage /></ProtectedRoute>
+          } />
           <Route path="/withdraw" element={
             <ProtectedRoute><WithdrawPage /></ProtectedRoute>
           } />
@@ -51,6 +65,7 @@ export default function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Router>
+
 
       <Toaster
         position="top-center"

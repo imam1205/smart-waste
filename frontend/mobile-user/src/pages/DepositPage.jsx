@@ -1,8 +1,10 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { getMyDeposits } from '../api/api';
 import BottomNav from '../components/BottomNav';
+import DepositProcessPage from './DepositProcessPage';
+import DepositSuccessPage from './DepositSuccessPage';
 import {
   Droplets,
   Scale,
@@ -10,14 +12,20 @@ import {
   Clock,
   ArrowRight,
   Loader2,
+  Sparkles,
+  QrCode,
+  Receipt,
 } from 'lucide-react';
 import './DepositPage.css';
 
 export default function DepositPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { user } = useAuth();
   const [latestDeposit, setLatestDeposit] = useState(null);
   const [loading, setLoading] = useState(true);
+
+  const statusParam = searchParams.get('status');
 
   useEffect(() => {
     fetchLatest();
@@ -26,7 +34,7 @@ export default function DepositPage() {
   const fetchLatest = async () => {
     try {
       const data = await getMyDeposits();
-      if (data.length > 0) {
+      if (data && data.length > 0) {
         setLatestDeposit(data[0]);
       }
     } catch {
@@ -35,6 +43,15 @@ export default function DepositPage() {
       setLoading(false);
     }
   };
+
+  // If query parameter asks for process or success, render directly
+  if (statusParam === 'process' || statusParam === 'active') {
+    return <DepositProcessPage />;
+  }
+
+  if (statusParam === 'success' || statusParam === 'completed') {
+    return <DepositSuccessPage />;
+  }
 
   if (loading) {
     return (
@@ -47,7 +64,7 @@ export default function DepositPage() {
         </div>
         <div className="loading-state">
           <Loader2 size={24} className="spinning" />
-          <span>Memuat data...</span>
+          <span>Memuat data setoran...</span>
         </div>
         <BottomNav />
       </div>
@@ -64,17 +81,28 @@ export default function DepositPage() {
           </div>
         </div>
         <div className="page-content">
-          <div className="empty-state" style={{ paddingTop: '80px' }}>
+          <div className="empty-state" style={{ paddingTop: '60px' }}>
             <Scale size={48} />
             <p>Belum Ada Setoran</p>
-            <span>Setor minyak jelantah melalui QR code untuk melihat konfirmasi di sini</span>
-            <button
-              className="btn btn-primary"
-              onClick={() => navigate('/qr')}
-              style={{ marginTop: '20px' }}
-            >
-              Setor Sekarang
-            </button>
+            <span>Mulai setor minyak jelantah Anda melalui QR Code untuk mendapatkan saldo reward</span>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', width: '100%', marginTop: '24px' }}>
+              <button
+                className="btn btn-primary btn-full btn-lg"
+                onClick={() => navigate('/qr')}
+                id="btn-setor-sekarang"
+              >
+                <QrCode size={20} />
+                Tampilkan QR Code
+              </button>
+              <button
+                className="btn btn-outline btn-full"
+                onClick={() => navigate('/deposit/process')}
+                id="btn-mulai-proses"
+              >
+                <Droplets size={18} />
+                Buka Layar Penyetoran
+              </button>
+            </div>
           </div>
         </div>
         <BottomNav />
@@ -100,12 +128,20 @@ export default function DepositPage() {
           <Droplets size={20} />
           <span>JelantahKu</span>
         </div>
+        <button
+          className="btn-header-action"
+          onClick={() => navigate('/deposit/success', { state: { deposit: latestDeposit } })}
+          title="Lihat Struk Lengkap"
+          style={{ background: 'rgba(255,255,255,0.2)', border: 'none', color: '#fff', borderRadius: '50%', width: 34, height: 34, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
+        >
+          <Receipt size={16} />
+        </button>
       </div>
 
       <div className="page-content deposit-content">
-        <h2 className="deposit-title animate-fade-in-up">Konfirmasi Setoran</h2>
+        <h2 className="deposit-title animate-fade-in-up">Ringkasan Setoran Terakhir</h2>
         <p className="deposit-subtitle animate-fade-in-up delay-1">
-          Pastikan detail berat timbangan sesuai sebelum mengisi data
+          Rincian transaksi penyetoran minyak jelantah Anda
         </p>
 
         {/* User Info */}
@@ -114,8 +150,8 @@ export default function DepositPage() {
             {user?.nama?.charAt(0)?.toUpperCase() || 'U'}
           </div>
           <div>
-            <span className="deposit-user-name">{user?.nama || 'User'}</span>
-            <span className="deposit-user-date">{formattedDate}</span>
+            <span className="deposit-user-name">{user?.nama || 'Pelanggan'}</span>
+            <span className="deposit-user-date">{formattedDate} WIB</span>
           </div>
         </div>
 
@@ -131,13 +167,13 @@ export default function DepositPage() {
 
         {/* Reward Badge */}
         <div className="deposit-reward-badge animate-fade-in-up delay-2">
-          <CheckCircle2 size={16} />
-          <span>{weightKg} kg = Rp {formattedReward} saldo</span>
+          <Sparkles size={16} />
+          <span>{weightKg} kg = +Rp {formattedReward} Masuk Saldo</span>
         </div>
 
-        {/* Status */}
+        {/* Status Timeline */}
         <div className="deposit-status animate-fade-in-up delay-3">
-          <h3 className="deposit-status-title">Status Proses</h3>
+          <h3 className="deposit-status-title">Status Penyetoran</h3>
 
           <div className="status-timeline">
             <div className="status-item completed">
@@ -145,8 +181,8 @@ export default function DepositPage() {
                 <CheckCircle2 size={16} />
               </div>
               <div className="status-info">
-                <span className="status-label">Timbang</span>
-                <span className="status-desc">Berhasil menimbang minyak</span>
+                <span className="status-label">Verifikasi & Timbang</span>
+                <span className="status-desc">Berhasil menimbang minyak di mesin kiosk</span>
               </div>
             </div>
 
@@ -155,8 +191,8 @@ export default function DepositPage() {
                 <CheckCircle2 size={16} />
               </div>
               <div className="status-info">
-                <span className="status-label">Kirim Data</span>
-                <span className="status-desc">Menunggu konfirmasi mesin</span>
+                <span className="status-label">Validasi Data Mesin</span>
+                <span className="status-desc">Data sensor tercatat di sistem</span>
               </div>
             </div>
 
@@ -165,22 +201,33 @@ export default function DepositPage() {
                 <CheckCircle2 size={16} />
               </div>
               <div className="status-info">
-                <span className="status-label">Reward Masuk</span>
-                <span className="status-desc">Saldo telah ditambahkan</span>
+                <span className="status-label">Saldo Reward Diterima</span>
+                <span className="status-desc">Saldo otomatis terkredit ke akun</span>
               </div>
             </div>
           </div>
         </div>
 
-        {/* CTA */}
-        <button
-          className="btn btn-primary btn-full btn-lg animate-fade-in-up delay-4"
-          onClick={() => navigate('/home')}
-          id="btn-setor-selesai"
-        >
-          Kembali ke Home
-          <ArrowRight size={18} />
-        </button>
+        {/* Action CTAs */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '16px', marginBottom: '24px' }}>
+          <button
+            className="btn btn-primary btn-full btn-lg animate-fade-in-up delay-4"
+            onClick={() => navigate('/deposit/success', { state: { deposit: latestDeposit } })}
+            id="btn-lihat-struk-resmi"
+          >
+            <Receipt size={18} />
+            Lihat Struk Digital Resmi
+          </button>
+
+          <button
+            className="btn btn-outline btn-full animate-fade-in-up delay-4"
+            onClick={() => navigate('/deposit/process')}
+            id="btn-setor-lagi"
+          >
+            <Droplets size={18} />
+            Setor Minyak Baru
+          </button>
+        </div>
       </div>
 
       <BottomNav />

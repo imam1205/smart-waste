@@ -168,3 +168,22 @@ def device_status_public(db: Session = Depends(get_db)):
         "fill_percentage": device.fill_percentage,
         "can_accept": not device.is_full,
     }
+
+
+# ── Endpoint: Live Scale Telemetry (Dari MQTT ESP32-S3) ───────
+@router.get("/live-scale/{device_id}", summary="Ambil Berat Realtime dari Sensor ESP32")
+def get_live_scale_by_device(device_id: str):
+    """
+    Mengambil data berat realtime terkini yang diterima
+    oleh backend dari MQTT Broker untuk ESP32 tertentu.
+    """
+    from app.services.mqtt_service import get_device_scale
+    return get_device_scale(device_id)
+
+
+@router.get("/live-scale", summary="Ambil Semua Berat Realtime")
+def get_all_live_scales():
+    """Mengambil status timbangan realtime semua alat ESP32."""
+    from app.services.mqtt_service import get_all_scales
+    return get_all_scales()
+

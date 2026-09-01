@@ -127,6 +127,55 @@ export async function getMyDeposits() { // renamed mapping to new endpoint
   return handleResponse(response);
 }
 
+export async function getCurrentPrice() {
+  try {
+    const response = await fetch(`${API_BASE_URL}/harga-minyak/terkini`, {
+      method: 'GET',
+      headers: getHeaders(false),
+    });
+    return await handleResponse(response);
+  } catch {
+    return { harga_minyak: 6000 }; // fallback default rate jika belum diset
+  }
+}
+
+export async function getDeviceStatus() {
+  try {
+    const response = await fetch(`${API_BASE_URL}/sotran-minyak/device-status`, {
+      method: 'GET',
+      headers: getHeaders(false),
+    });
+    return await handleResponse(response);
+  } catch {
+    return { status: 'normal', current_weight: 0, capacity: 16000, fill_percentage: 0, can_accept: true };
+  }
+}
+
+export async function getLiveScale(deviceId = 'esp32s3-01') {
+  try {
+    const response = await fetch(`${API_BASE_URL}/sotran-minyak/live-scale/${deviceId}`, {
+      method: 'GET',
+      headers: getHeaders(false),
+    });
+    return await handleResponse(response);
+  } catch {
+    return null;
+  }
+}
+
+export async function submitDepositScan(idPelanggan, weightGrams) {
+
+  const response = await fetch(`${API_BASE_URL}/sotran-minyak/scan`, {
+    method: 'POST',
+    headers: getHeaders(false),
+    body: JSON.stringify({
+      id_pelanggan: Number(idPelanggan),
+      weight: parseFloat(weightGrams),
+    }),
+  });
+  return handleResponse(response);
+}
+
 /* ─── Tarik Dana Endpoints ───────────────────────────────────────────────────── */
 
 export async function requestWithdrawal(nominal, qris_data) {
@@ -140,3 +189,4 @@ export async function requestWithdrawal(nominal, qris_data) {
   });
   return handleResponse(response);
 }
+

@@ -15,7 +15,9 @@ from app.routers.simpanan_minyak_pelanggan import router as simpanan_router
 from app.routers.admin_device import router as admin_device_router
 from app.routers.qr_code import router as qr_code_router
 
+from contextlib import asynccontextmanager
 from app.core.database import engine, Base
+from app.services.mqtt_service import start_mqtt, stop_mqtt
 
 # Import semua model agar SQLAlchemy mengenali tabel
 from app.models import (
@@ -27,13 +29,25 @@ from app.models import (
     HargaMinyak,
     SimpananMinyakPelanggan,
     Device,
+    QRToken,
 )
 
 Base.metadata.create_all(bind=engine)
 
-app = FastAPI(title="Smart Waste API")
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Startup: Start MQTT client background worker
+    start_mqtt()
+    yield
+    # Shutdown: Stop MQTT client
+    stop_mqtt()
+
+
+app = FastAPI(title="Smart Waste API", lifespan=lifespan)
 
 # ── CORS fix ─────────────────────────────────────────────
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[

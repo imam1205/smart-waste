@@ -53,3 +53,5 @@ idna==3.13
 certifi==2026.5.20
 typing_extensions==4.15.0
 PyYAML==6.0.3
+paho-mqtt==2.1.0
+
