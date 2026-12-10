@@ -15,6 +15,10 @@ import {
 } from 'lucide-react';
 import './HomePage.css';
 
+// Dibaca langsung dari env agar Vite bisa membuang kode mode yang tidak dipakai
+// saat build (tree-shaking).
+const IS_SIMULATION = import.meta.env.VITE_APP_MODE === 'simulation';
+
 export default function HomePage() {
   const { user, refreshUser } = useAuth();
   const navigate = useNavigate();
@@ -24,6 +28,11 @@ export default function HomePage() {
   useEffect(() => {
     refreshUser();
     fetchDeposits();
+
+    // Polling ringan agar jumlah setoran dan saldo ikut terbarui
+    // ketika mesin kiosk menyimpan setoran baru.
+    const interval = setInterval(fetchDeposits, 5000);
+    return () => clearInterval(interval);
   }, []);
 
   const fetchDeposits = async () => {
@@ -65,7 +74,24 @@ export default function HomePage() {
       <div className="home-header">
         <div className="home-header-top">
           <div>
-            <p className="home-greeting">Halo, {firstName}! 👋</p>
+            <p className="home-greeting">
+              Halo, {firstName}! 👋{' '}
+              {IS_SIMULATION && (
+                <span style={{
+                  display: 'inline-block',
+                  background: '#FEF3C7',
+                  color: '#92400E',
+                  border: '1px solid #FDE68A',
+                  borderRadius: 999,
+                  padding: '1px 8px',
+                  fontSize: 10,
+                  fontWeight: 700,
+                  verticalAlign: 'middle',
+                }}>
+                  SIMULASI
+                </span>
+              )}
+            </p>
           </div>
           <button className="home-notification" id="btn-notification">
             <Bell size={22} />

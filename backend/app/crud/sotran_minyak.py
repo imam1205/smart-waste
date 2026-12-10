@@ -27,7 +27,7 @@ def create_setoran(
     """
     now = datetime.now()
     harga_per_satuan = get_harga_minyak_terkini(db)
-    harga_total = qty_stor * harga_per_satuan
+    harga_total = (qty_stor / 1000.0) * harga_per_satuan
 
     # Catat setoran
     setoran = SotoranMinyak(

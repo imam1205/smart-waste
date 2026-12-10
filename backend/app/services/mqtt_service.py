@@ -35,6 +35,25 @@ active_ws_connections: Set[Any] = set()
 
 mqtt_client: Optional[mqtt.Client] = None
 
+# Data dianggap offline jika tidak ada update berat/status selama N detik.
+# Ini mencegah UI menampilkan berat lama seolah-olah sensor masih hidup.
+SCALE_STALE_SECONDS = 30
+
+
+def _mark_stale_scales() -> None:
+    """Tandai device sebagai offline jika data terakhirnya sudah terlalu lama."""
+    now = datetime.now()
+    for scale in latest_scales.values():
+        if not scale.get("is_online"):
+            continue
+        try:
+            last_updated = datetime.fromisoformat(scale.get("last_updated", ""))
+        except (TypeError, ValueError):
+            scale["is_online"] = False
+            continue
+        if (now - last_updated).total_seconds() > SCALE_STALE_SECONDS:
+            scale["is_online"] = False
+
 
 def on_connect(client, userdata, flags, reason_code, properties=None):
     """Callback ketika berhasil terhubung ke MQTT Broker."""
@@ -115,6 +134,7 @@ def on_disconnect(client, userdata, disconnect_flags_or_rc, reason_code=None, pr
 
 def get_device_scale(device_id: str = "esp32s3-01") -> Dict[str, Any]:
     """Mengambil data timbangan realtime untuk device tertentu."""
+    _mark_stale_scales()
     return latest_scales.get(
         device_id,
         {
@@ -131,6 +151,7 @@ def get_device_scale(device_id: str = "esp32s3-01") -> Dict[str, Any]:
 
 def get_all_scales() -> Dict[str, Dict[str, Any]]:
     """Mengambil semua data timbangan dari seluruh device."""
+    _mark_stale_scales()
     return latest_scales
 
 
@@ -155,6 +176,9 @@ def start_mqtt():
         mqtt_client.on_connect = on_connect
         mqtt_client.on_message = on_message
         mqtt_client.on_disconnect = on_disconnect
+
+        # Coba reconnect otomatis dengan backoff jika broker sempat mati.
+        mqtt_client.reconnect_delay_set(min_delay=1, max_delay=30)
 
         logger.info(f"🔄 Menghubungkan ke MQTT Broker {settings.MQTT_BROKER_HOST}:{settings.MQTT_BROKER_PORT}...")
         mqtt_client.connect_async(

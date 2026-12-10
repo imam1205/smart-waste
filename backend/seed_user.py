@@ -5,6 +5,13 @@ import os
 
 sys.path.append(os.path.dirname(__file__))
 
+if sys.platform == "win32":
+    try:
+        sys.stdout.reconfigure(encoding="utf-8")
+        sys.stderr.reconfigure(encoding="utf-8")
+    except Exception:
+        pass
+
 from app.core.database import SessionLocal
 from app.models.pelanggan import Pelanggan
 from app.models.user import User

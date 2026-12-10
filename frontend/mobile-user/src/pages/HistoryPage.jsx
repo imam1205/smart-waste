@@ -21,6 +21,10 @@ export default function HistoryPage() {
 
   useEffect(() => {
     fetchDeposits();
+
+    // Pantau setoran baru dari mesin kiosk secara berkala.
+    const interval = setInterval(fetchDeposits, 5000);
+    return () => clearInterval(interval);
   }, []);
 
   const fetchDeposits = async () => {

@@ -31,7 +31,6 @@ export default function WithdrawPage() {
   const [amount, setAmount]         = useState("");
   const [ewallet, setEwallet]       = useState("");
   const [phone, setPhone]           = useState("");
-  const [saveInfo, setSaveInfo]     = useState(false);
   const [loading, setLoading]       = useState(false);
   const [loadingProfile, setLoadingProfile] = useState(true);
   const [error, setError]           = useState("");
@@ -43,12 +42,11 @@ export default function WithdrawPage() {
     async function fetchProfile() {
       try {
         const res = await fetch(`${API_BASE}/auth/me`, {
-          headers: { Authorization: `Bearer ${token}` },
+          headers: { Authorization: `Bearer ${token}`, "ngrok-skip-browser-warning": "1" },
         });
         const data = await res.json();
         setBalance(data.balance || 0);
-        if (data.phone)        setPhone(data.phone);
-        if (data.ewallet_type) setEwallet(data.ewallet_type);
+        if (data.phone) setPhone(data.phone);
       } catch {
         setError("Gagal memuat profil");
       } finally {
@@ -58,8 +56,8 @@ export default function WithdrawPage() {
 
     async function fetchHistory() {
       try {
-        const res = await fetch(`${API_BASE}/withdrawals/history`, {
-          headers: { Authorization: `Bearer ${token}` },
+        const res = await fetch(`${API_BASE}/tarik-dana/history`, {
+          headers: { Authorization: `Bearer ${token}`, "ngrok-skip-browser-warning": "1" },
         });
         const data = await res.json();
         setHistory(Array.isArray(data) ? data.slice(0, 5) : []);
@@ -86,36 +84,29 @@ export default function WithdrawPage() {
 
     setLoading(true);
     try {
-      // Simpan info e-wallet ke profil jika dicentang
-      if (saveInfo) {
-        await fetch(`${API_BASE}/withdrawals/ewallet-info`, {
-          method: "PUT",
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({ phone, ewallet_type: ewallet }),
-        });
-      }
-
-      const res = await fetch(`${API_BASE}/withdrawals/request`, {
+      const res = await fetch(`${API_BASE}/tarik-dana/request`, {
         method: "POST",
         headers: {
           Authorization: `Bearer ${token}`,
           "Content-Type": "application/json",
+          "ngrok-skip-browser-warning": "1",
         },
         body: JSON.stringify({
-          amount:       nominal,
-          ewallet_type: ewallet,
-          phone_number: phone,
+          nominal_tarik_dana: nominal,
         }),
       });
 
       const data = await res.json();
       if (!res.ok) throw new Error(data.detail || "Penarikan gagal");
 
-      setSuccess(data);
-      setBalance(data.saldo_tersisa);
+      const tarik = data.tarik_dana || {};
+      setSuccess({
+        amount: tarik.nominal_tarik_dana ?? nominal,
+        ewallet_type: ewallet,
+        phone_number: phone,
+        saldo_tersisa: data.sisa_saldo ?? 0,
+      });
+      setBalance(data.sisa_saldo ?? 0);
       setAmount("");
     } catch (err) {
       setError(err.message);
@@ -269,16 +260,6 @@ export default function WithdrawPage() {
           />
         </div>
 
-        {/* Simpan info */}
-        <label style={s.checkRow}>
-          <input
-            type="checkbox"
-            checked={saveInfo}
-            onChange={e => setSaveInfo(e.target.checked)}
-          />
-          <span style={{ fontSize: 13, color: "#374151" }}>Simpan info e-wallet untuk penarikan berikutnya</span>
-        </label>
-
         <button
           type="submit"
           style={{ ...s.btn, ...s.btnPrimary, width: "100%", marginTop: 8, padding: "13px" }}
@@ -295,20 +276,20 @@ export default function WithdrawPage() {
             Riwayat Penarikan
           </h3>
           {history.map(w => (
-            <div key={w.id} style={s.historyItem}>
+            <div key={w.id_tarik_dana} style={s.historyItem}>
               <div>
                 <p style={{ margin: "0 0 2px", fontSize: 13, fontWeight: 600, color: "#111827" }}>
-                  {w.ewallet_type} · {w.phone_number}
+                  Penarikan saldo
                 </p>
                 <p style={{ margin: 0, fontSize: 12, color: "#9ca3af" }}>
-                  {new Date(w.created_at).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })}
+                  {new Date(`${w.tgl_tarik_dana}T${w.waktu_tarik_dana || "00:00:00"}`).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })}
                 </p>
               </div>
               <div style={{ textAlign: "right" }}>
                 <p style={{ margin: "0 0 4px", fontSize: 14, fontWeight: 700, color: "#111827" }}>
-                  -{formatRp(w.amount)}
+                  -{formatRp(w.nominal_tarik_dana)}
                 </p>
-                {statusBadge(w.status)}
+                {statusBadge("completed")}
               </div>
             </div>
           ))}
@@ -322,7 +303,7 @@ export default function WithdrawPage() {
 
 // ── Styles ───────────────────────────────────────────────────────────────────
 const s = {
-  wrap:       { minHeight: "100vh", background: "#f9fafb", paddingBottom: 32 },
+  wrap:       { minHeight: "100vh", background: "#f9fafb", paddingBottom: 120 },
   header:     { padding: "16px 20px 0", display: "flex", alignItems: "center", gap: 12 },
   backBtn:    { background: "none", border: "none", fontSize: 14, color: "#166534", cursor: "pointer", padding: 0, fontWeight: 500 },
   title:      { margin: 0, fontSize: 18, fontWeight: 700, color: "#111827" },

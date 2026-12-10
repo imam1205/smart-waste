@@ -24,6 +24,10 @@ export default function ProfilePage() {
 
   useEffect(() => {
     fetchDeposits();
+
+    // Polling ringan untuk memperbarui statistik setelah setoran baru masuk.
+    const interval = setInterval(fetchDeposits, 5000);
+    return () => clearInterval(interval);
   }, []);
 
   const fetchDeposits = async () => {

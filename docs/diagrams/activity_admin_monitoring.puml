@@ -1,0 +1,45 @@
+@startuml activity_admin_monitoring
+skinparam dpi 150
+skinparam shadowing false
+skinparam ActivityBackgroundColor #FFF3E0
+skinparam ActivityBorderColor #EF6C00
+skinparam ActivityDiamondBackgroundColor #E8F5E9
+skinparam ActivityDiamondBorderColor #2E7D32
+skinparam ActivityFontSize 13
+skinparam ArrowColor #EF6C00
+title Diagram Aktivitas — Admin Memantau dan Merawat Perangkat
+
+start
+:Admin membuka panel admin;
+:Admin mengisi email dan password;
+:Web admin memanggil POST /auth/login;
+:Backend memverifikasi kredensial dan role admin;
+if (Kredensial valid?) then (ya)
+  :Backend menerbitkan JWT;
+  :Web admin menampilkan Dashboard Monitoring;
+  repeat
+    :Web admin meminta GET /admin/device/status\nsetiap 15 detik;
+    :Backend membaca data Device dari database;
+    :Backend menghitung fill_percentage\ndan menentukan status normal / penuh;
+    :Web admin menampilkan gauge, berat,\nkapasitas, dan sisa ruang;
+    if (Status penuh atau fill >= 80%?) then (ya)
+      :Web admin menampilkan banner peringatan\ndan notifikasi browser;
+      :Admin memeriksa kondisi fisik di lokasi;
+      :Admin mengganti jeriken penampung;
+      :Admin menekan "Konfirmasi Penampung Diganti";
+      :Web admin memanggil POST /admin/device/reset-container;
+      :Backend mengeset current_weight = 0\ndan status = normal;
+      :Web admin memperbarui tampilan dashboard;
+    else (belum)
+      :Web admin menampilkan status normal;
+    endif
+  repeat while (Admin masih memantau?) is (ya)
+  -> tidak;
+  :Admin logout atau menutup panel;
+  stop
+else (tidak)
+  :Web admin menampilkan pesan\ "username atau password salah";
+  stop
+endif
+
+@enduml

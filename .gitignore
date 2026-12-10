@@ -1,5 +1,7 @@
 # Environments
 .env
+.env.*
+!.env.example
 .venv
 env/
 venv/
@@ -40,3 +42,18 @@ MANIFEST
 # OS files
 .DS_Store
 Thumbs.db
+
+# Logs
+*.log
+
+# Database & builds
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+builds/
+
+# Node / build artifacts
+node_modules/
+dist/
+

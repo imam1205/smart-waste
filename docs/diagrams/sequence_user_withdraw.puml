@@ -1,0 +1,54 @@
+@startuml sequence_user_withdraw
+skinparam dpi 160
+skinparam shadowing false
+skinparam sequence {
+  ArrowColor #2E7D32
+  ActorBorderColor #EF6C00
+  ActorBackgroundColor #FFF8E1
+  LifeLineBorderColor #9CCC65
+  LifeLineBackgroundColor #F1F8E9
+  ParticipantBorderColor #2E7D32
+  ParticipantBackgroundColor #E8F5E9
+  GroupBorderColor #9CCC65
+  GroupBackgroundColor #F7FBF3
+}
+autonumber
+title Diagram Sekuens — Pelanggan Menarik Saldo ke E-Wallet
+
+actor "Pelanggan" as User
+participant "Aplikasi Mobile" as App
+participant "Backend API\n(FastAPI)" as API
+database "Database\n(MySQL)" as DB
+participant "Xendit API\n(rencana)" as Xendit
+
+User -> App : Buka halaman "Tarik Saldo"
+App -> API : GET /auth/me (Bearer JWT)
+API -> DB : SELECT user, pelanggan, simpanan
+API --> App : { nama, balance }
+App --> User : Tampilkan saldo & form penarikan
+
+User -> App : Isi nominal, pilih e-wallet, nomor HP
+App -> App : Validasi nominal >= Rp10.000 dan <= saldo
+App -> API : POST /tarik-dana/request { nominal_tarik_dana }
+API -> API : get_current_user() -> cek id_pelanggan
+API -> DB : SELECT simpanana_minyak_pelanggan
+DB --> API : saldo saat ini
+
+alt Saldo mencukupi
+  API -> DB : INSERT tarik_dana (tanggal, waktu, nominal)
+  API -> DB : UPDATE simpanan (saldo -= nominal, total tarik += nominal)
+  API --> App : { tarik_dana, sisa_saldo }
+  App --> User : Tampilkan bukti penarikan & saldo terbaru
+  App -> API : GET /tarik-dana/history
+  API --> App : Riwayat penarikan terbaru
+else Saldo tidak mencukupi
+  API --> App : HTTP 400 { detail: "Saldo tidak cukup..." }
+  App --> User : Tampilkan pesan error
+end
+
+group Integrasi payout (belum diaktifkan di endpoint)
+  API -> Xendit : create_ewallet_disbursement(reference_id, amount, ewallet, phone)
+  Xendit --> API : { xendit_id, status: PENDING/COMPLETED }
+end
+
+@enduml

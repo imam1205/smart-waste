@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { getCurrentPrice, submitDepositScan, getMyDeposits, getLiveScale } from '../api/api';
@@ -18,28 +18,57 @@ import {
   Loader2,
   X,
   Sparkles,
-  Cpu,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import './DepositProcessPage.css';
+
+// Dibaca langsung dari env agar Vite bisa membuang kode mode yang tidak dipakai
+// saat build (tree-shaking). Mode dipilih lewat .env.simulation / .env.production.
+const IS_SIMULATION = import.meta.env.VITE_APP_MODE === 'simulation';
 
 export default function DepositProcessPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const { user, refreshUser } = useAuth();
 
-  // Initial weight or state from navigation if any
-  const initialWeight = location.state?.initialWeight || 1200; // default 1.2 kg for interactive start
+  // Mode simulasi memakai berat awal demo. Mode produksi selalu mulai dari 0
+  // dan hanya menampilkan berat yang benar-benar dikirim sensor.
+  const initialWeight = IS_SIMULATION
+    ? (location.state?.initialWeight || 1200)
+    : 0;
   const [weight, setWeight] = useState(initialWeight);
   const [ratePerKg, setRatePerKg] = useState(6000);
   const [step, setStep] = useState(2); // Step 2: Menuangkan Minyak
-  const [isPouring, setIsPouring] = useState(true);
+  const [isPouring, setIsPouring] = useState(IS_SIMULATION);
   const [submitting, setSubmitting] = useState(false);
   const [seconds, setSeconds] = useState(0);
   const [hardwareOnline, setHardwareOnline] = useState(false);
 
   const initialDepositsCount = useRef(null);
   const initialTime = useRef(Date.now());
+  const completedRef = useRef(false);
+
+  const navigateToSuccess = useCallback((deposit) => {
+    if (completedRef.current) return;
+    completedRef.current = true;
+    setStep(4);
+    toast.success(
+      IS_SIMULATION
+        ? 'Simulasi penyetoran berhasil diselesaikan!'
+        : 'Mesin berhasil mendeteksi dan menyelesaikan setoran!'
+    );
+    refreshUser().catch(() => {});
+    setTimeout(() => {
+      navigate('/deposit/success', {
+        state: {
+          deposit,
+          ratePerKg,
+          isNew: true,
+        },
+        replace: true,
+      });
+    }, 600);
+  }, [navigate, ratePerKg, refreshUser]);
 
   // Ambil tarif harga minyak
   useEffect(() => {
@@ -56,25 +85,31 @@ export default function DepositProcessPage() {
     fetchPrice();
   }, []);
 
-  // Polling timbangan hardware ESP32 dari Backend MQTT
+  // Polling timbangan hardware ESP32 dari Backend MQTT.
+  // Di mode simulasi, status online tetap ditampilkan tetapi berat TIDAK ditimpa
+  // supaya alur demo tetap bisa dijalankan tanpa alat.
   useEffect(() => {
     let active = true;
     async function fetchHardwareScale() {
       try {
         const data = await getLiveScale('esp32s3-01');
-        if (!active) return;
-        if (data && data.is_online) {
-          setHardwareOnline(true);
-          if (data.weight > 0) {
-            setWeight(data.weight);
-          }
+        if (!active || !data) return;
+
+        setHardwareOnline(Boolean(data.is_online));
+
+        if (!IS_SIMULATION && data.is_online) {
+          const sensorWeight = Number(data.weight) || 0;
+          setWeight(sensorWeight);
         }
       } catch {
-        // ignore
+        if (active) setHardwareOnline(false);
       }
     }
 
-    const scaleInterval = setInterval(fetchHardwareScale, 1500);
+    const scaleInterval = setInterval(
+      fetchHardwareScale,
+      IS_SIMULATION ? 3000 : 1000
+    );
     fetchHardwareScale();
 
     return () => {
@@ -92,9 +127,9 @@ export default function DepositProcessPage() {
   }, []);
 
 
-  // Simulasi pouring bertahap jika pouring aktif
+  // Simulasi pouring bertahap hanya untuk APK simulasi.
   useEffect(() => {
-    if (!isPouring) return;
+    if (!IS_SIMULATION || !isPouring) return;
     const interval = setInterval(() => {
       setWeight((prev) => {
         if (prev >= 4500) {
@@ -108,50 +143,65 @@ export default function DepositProcessPage() {
     return () => clearInterval(interval);
   }, [isPouring]);
 
-  // Polling backend untuk mendeteksi apakah mesin IoT telah memproses scan & setoran fisik
+  // Di mode produksi, naikkan tahapan mengikuti berat sensor.
+  // Tahap "stabil" baru aktif jika berat tidak berubah selama 2,5 detik.
+  useEffect(() => {
+    if (IS_SIMULATION || weight <= 0) return;
+    const stableTimer = setTimeout(() => {
+      setStep((prev) => Math.max(prev, 3));
+    }, 2500);
+    return () => clearTimeout(stableTimer);
+  }, [weight]);
+
+  // Polling backend untuk mendeteksi setoran yang dibuat oleh mesin IoT.
+  // Pada mode produksi inilah satu-satunya cara aplikasi menyelesaikan proses:
+  // HP tidak pernah mengirim berat sendiri ke backend.
   useEffect(() => {
     let isMounted = true;
 
     async function checkBackendDeposit() {
       try {
         const deposits = await getMyDeposits();
-        if (!isMounted) return;
-
-        if (initialDepositsCount.current === null) {
-          initialDepositsCount.current = deposits.length;
+        if (!isMounted || !Array.isArray(deposits) || deposits.length === 0) {
           return;
         }
 
-        // Jika ada record baru setelah halaman ini dibuka
-        if (deposits.length > initialDepositsCount.current) {
-          const latest = deposits[0];
-          const recordTime = new Date(latest.created_at).getTime();
-          if (recordTime >= initialTime.current - 5000) {
-            toast.success('Mesin berhasil mendeteksi dan menyelesaikan setoran!');
-            await refreshUser();
-            navigate('/deposit/success', {
-              state: {
-                deposit: latest,
-                ratePerKg,
-                isNew: true,
-              },
-              replace: true,
-            });
+        const latest = deposits[0];
+        const recordTime = new Date(latest.created_at).getTime();
+        const isRecent =
+          Number.isFinite(recordTime) &&
+          recordTime >= initialTime.current - 10000;
+
+        if (initialDepositsCount.current === null) {
+          initialDepositsCount.current = deposits.length;
+
+          // QR sudah dipindai dan mesin menyelesaikan setoran sebelum halaman ini
+          // sempat membuka polling pertama.
+          if (!IS_SIMULATION && isRecent) {
+            navigateToSuccess(latest);
           }
+          return;
+        }
+
+        if (deposits.length > initialDepositsCount.current && isRecent) {
+          navigateToSuccess(latest);
         }
       } catch {
-        // ignore polling error
+        // Abaikan gangguan jaringan sesaat; polling akan mencoba lagi.
       }
     }
 
-    const pollInterval = setInterval(checkBackendDeposit, 3000);
+    const pollInterval = setInterval(
+      checkBackendDeposit,
+      IS_SIMULATION ? 3000 : 2000
+    );
     checkBackendDeposit();
 
     return () => {
       isMounted = false;
       clearInterval(pollInterval);
     };
-  }, [navigate, ratePerKg, refreshUser]);
+  }, [navigateToSuccess]);
 
   // Format durasi
   const formatTimer = (sec) => {
@@ -164,20 +214,26 @@ export default function DepositProcessPage() {
   const estimatedReward = Math.round((weight / 1000) * ratePerKg);
   const fillPercentage = Math.min(Math.round((weight / 5000) * 100), 100);
 
-  // Selesaikan penyetoran
+  // Selesaikan penyetoran (khusus mode simulasi).
+  // Mode produksi tidak boleh mengirim berat dari HP; mesin kiosk yang mencatat setoran.
   const handleFinishDeposit = async () => {
+    if (!IS_SIMULATION) {
+      toast('Mode produksi: setoran diselesaikan otomatis oleh mesin kiosk.');
+      return;
+    }
+
     if (weight <= 0) {
       toast.error('Berat minyak belum terdeteksi');
       return;
     }
 
     setSubmitting(true);
-    setStep(4); // Kreditasi saldo
 
     try {
       let depositResult = null;
 
-      // Jika user punya id_pelanggan, simpan transaksi ke backend API
+      // Simulasi tetap mencoba mencatat ke backend agar alur saldo & riwayat
+      // bisa diuji end-to-end. Jika backend tidak tersedia, gunakan data lokal.
       if (user?.id_pelanggan) {
         try {
           const res = await submitDepositScan(user.id_pelanggan, weight);
@@ -191,36 +247,23 @@ export default function DepositProcessPage() {
             };
           }
         } catch {
-          // Backend offline atau fallback ke lokal
+          // Backend offline: lanjutkan dengan struk simulasi lokal.
         }
       }
 
       if (!depositResult) {
         depositResult = {
-          id: 'STR-' + Date.now().toString().slice(-6),
-          id_storan_minyak: 'STR-' + Date.now().toString().slice(-6),
+          id: 'SIM-' + Date.now().toString().slice(-6),
+          id_storan_minyak: 'SIM-' + Date.now().toString().slice(-6),
           weight: weight,
           reward_amount: estimatedReward,
           created_at: new Date().toISOString(),
         };
       }
 
-      await refreshUser();
-      toast.success('Penyetoran berhasil diselesaikan!');
-
-      // Transisi ke halaman struk selesai
-      setTimeout(() => {
-        navigate('/deposit/success', {
-          state: {
-            deposit: depositResult,
-            ratePerKg,
-            isNew: true,
-          },
-          replace: true,
-        });
-      }, 600);
+      navigateToSuccess(depositResult);
     } catch (err) {
-      toast.error(err.message || 'Gagal menyelesaikan setoran');
+      toast.error(err.message || 'Gagal menyelesaikan simulasi setoran');
       setSubmitting(false);
     }
   };
@@ -245,8 +288,23 @@ export default function DepositProcessPage() {
         </button>
 
         <div className="kiosk-badge">
-          <span className="kiosk-status-dot" style={{ background: hardwareOnline ? '#10B981' : '#F59E0B' }} />
-          <span>{hardwareOnline ? 'ESP32 Sensor Online' : 'Smart Kiosk #01'}</span>
+          <span
+            className="kiosk-status-dot"
+            style={{
+              background: IS_SIMULATION
+                ? '#FBBF24'
+                : hardwareOnline
+                  ? '#10B981'
+                  : '#F59E0B',
+            }}
+          />
+          <span>
+            {IS_SIMULATION
+              ? 'Mode Simulasi'
+              : hardwareOnline
+                ? 'ESP32 Sensor Online'
+                : 'Menunggu Alat'}
+          </span>
         </div>
 
 
@@ -255,14 +313,38 @@ export default function DepositProcessPage() {
 
       {/* Hero Banner */}
       <div className="process-hero">
-        <h1 className="process-hero-title">Sedang Menyetor Minyak</h1>
+        <h1 className="process-hero-title">
+          {IS_SIMULATION ? 'Simulasi Penyetoran Minyak' : 'Sedang Menyetor Minyak'}
+        </h1>
         <p className="process-hero-desc">
-          Sensor corong aktif. Tuangkan minyak jelantah Anda secara perlahan.
+          {IS_SIMULATION
+            ? 'Mode demo: berat minyak disimulasikan dan dapat diselesaikan manual.'
+            : 'Sensor corong aktif. Tuangkan minyak jelantah Anda secara perlahan.'}
         </p>
       </div>
 
       {/* Main Content Area */}
       <div className="page-content">
+        {IS_SIMULATION ? (
+          <div className="mode-banner mode-banner-sim animate-fade-in-up">
+            <Sparkles size={16} />
+            <span>
+              <strong>MODE SIMULASI</strong> — gunakan kontrol demo di bawah. Hasil
+              setoran dapat tercatat ke backend untuk pengujian.
+            </span>
+          </div>
+        ) : (
+          !hardwareOnline && (
+            <div className="mode-banner mode-banner-wait animate-fade-in-up">
+              <AlertTriangle size={16} />
+              <span>
+                Menunggu koneksi sensor/MQTT. Pastikan Raspberry Pi, broker, dan
+                jaringan kiosk aktif.
+              </span>
+            </div>
+          )
+        )}
+
         {/* Animated Oil Tank */}
         <div className="tank-section animate-fade-in-up">
           <div className="tank-container">
@@ -310,15 +392,34 @@ export default function DepositProcessPage() {
               <Scale size={16} /> Timbangan Real-Time
             </span>
             <span className="scale-status-chip">
-              {isPouring ? (
-                <>
-                  <Loader2 size={12} className="spinning" />
-                  Mengisi...
-                </>
+              {IS_SIMULATION ? (
+                isPouring ? (
+                  <>
+                    <Loader2 size={12} className="spinning" />
+                    Mengisi...
+                  </>
+                ) : (
+                  <>
+                    <CheckCircle2 size={12} />
+                    Stabil
+                  </>
+                )
+              ) : hardwareOnline ? (
+                weight > 0 ? (
+                  <>
+                    <Loader2 size={12} className="spinning" />
+                    Menimbang...
+                  </>
+                ) : (
+                  <>
+                    <CheckCircle2 size={12} />
+                    Siap
+                  </>
+                )
               ) : (
                 <>
-                  <CheckCircle2 size={12} />
-                  Stabil
+                  <AlertTriangle size={12} />
+                  Offline
                 </>
               )}
             </span>
@@ -371,7 +472,13 @@ export default function DepositProcessPage() {
               <div className="step-content">
                 <span className="step-name">Menuangkan Minyak Jelantah</span>
                 <span className="step-desc">
-                  {isPouring ? 'Minyak sedang mengalir ke dalam corong filter' : 'Proses penuangan selesai'}
+                  {IS_SIMULATION
+                    ? (isPouring ? 'Minyak sedang mengalir ke dalam corong filter' : 'Proses penuangan selesai')
+                    : !hardwareOnline
+                      ? 'Menunggu data sensor dari mesin kiosk'
+                      : weight > 0
+                        ? 'Minyak terdeteksi, sensor sedang menimbang'
+                        : 'Corong siap, silakan tuangkan minyak'}
                 </span>
               </div>
             </div>
@@ -406,75 +513,101 @@ export default function DepositProcessPage() {
           <div className="guidance-text">
             <h4>Petunjuk Keamanan</h4>
             <p>
-              Pastikan tidak menuangkan air atau kotoran padat ke corong. Tunggu hingga aliran minyak berhenti sebelum menekan tombol Selesai.
+              {IS_SIMULATION
+                ? 'Ini mode demo. Berat minyak disimulasikan, jadi tidak perlu alat fisik.'
+                : 'Pastikan tidak menuangkan air atau kotoran padat ke corong. Setoran akan dicatat otomatis oleh mesin kiosk setelah berat stabil.'}
             </p>
           </div>
         </div>
 
-        {/* Interactive Simulation Controls (For Demo & Fast Testing) */}
-        <div className="simulation-box animate-fade-in-up delay-3">
-          <div className="simulation-header">
-            <span className="simulation-tag">Kontrol Simulasi & Demo</span>
-            <span style={{ fontSize: 11, color: '#64748B' }}>Tarif: Rp {ratePerKg.toLocaleString('id-ID')}/kg</span>
+        {/* Interactive Simulation Controls (hanya APK simulasi) */}
+        {IS_SIMULATION && (
+          <div className="simulation-box animate-fade-in-up delay-3">
+            <div className="simulation-header">
+              <span className="simulation-tag">Kontrol Simulasi & Demo</span>
+              <span style={{ fontSize: 11, color: '#64748B' }}>Tarif: Rp {ratePerKg.toLocaleString('id-ID')}/kg</span>
+            </div>
+            <div className="simulation-buttons">
+              <button
+                type="button"
+                className="btn-sim"
+                onClick={() => setWeight((prev) => prev + 500)}
+              >
+                <Plus size={13} style={{ display: 'inline', marginRight: 2 }} /> +0.5 kg
+              </button>
+              <button
+                type="button"
+                className="btn-sim"
+                onClick={() => setWeight((prev) => prev + 1000)}
+              >
+                <Plus size={13} style={{ display: 'inline', marginRight: 2 }} /> +1.0 kg
+              </button>
+              <button
+                type="button"
+                className="btn-sim"
+                onClick={() => {
+                  setIsPouring(!isPouring);
+                  if (isPouring) setStep(3);
+                  else setStep(2);
+                }}
+              >
+                {isPouring ? (
+                  <>
+                    <Pause size={13} style={{ display: 'inline', marginRight: 2 }} /> Jeda
+                  </>
+                ) : (
+                  <>
+                    <Play size={13} style={{ display: 'inline', marginRight: 2 }} /> Lanjut
+                  </>
+                )}
+              </button>
+            </div>
           </div>
-          <div className="simulation-buttons">
-            <button
-              type="button"
-              className="btn-sim"
-              onClick={() => setWeight((prev) => prev + 500)}
-            >
-              <Plus size={13} style={{ display: 'inline', marginRight: 2 }} /> +0.5 kg
-            </button>
-            <button
-              type="button"
-              className="btn-sim"
-              onClick={() => setWeight((prev) => prev + 1000)}
-            >
-              <Plus size={13} style={{ display: 'inline', marginRight: 2 }} /> +1.0 kg
-            </button>
-            <button
-              type="button"
-              className="btn-sim"
-              onClick={() => {
-                setIsPouring(!isPouring);
-                if (isPouring) setStep(3);
-                else setStep(2);
-              }}
-            >
-              {isPouring ? (
-                <>
-                  <Pause size={13} style={{ display: 'inline', marginRight: 2 }} /> Jeda
-                </>
-              ) : (
-                <>
-                  <Play size={13} style={{ display: 'inline', marginRight: 2 }} /> Lanjut
-                </>
-              )}
-            </button>
-          </div>
-        </div>
+        )}
 
         {/* Action Controls */}
         <div className="process-actions animate-fade-in-up delay-4">
-          <button
-            className="btn-finish-deposit"
-            onClick={handleFinishDeposit}
-            disabled={submitting}
-            id="btn-finish-deposit"
-          >
-            {submitting ? (
-              <>
+          {IS_SIMULATION ? (
+            <button
+              className="btn-finish-deposit"
+              onClick={handleFinishDeposit}
+              disabled={submitting}
+              id="btn-finish-deposit"
+            >
+              {submitting ? (
+                <>
+                  <Loader2 size={20} className="spinning" />
+                  Menyimpan Simulasi...
+                </>
+              ) : (
+                <>
+                  <CheckCircle2 size={20} />
+                  Selesaikan Simulasi Setoran
+                  <ArrowRight size={18} />
+                </>
+              )}
+            </button>
+          ) : (
+            <div className="waiting-machine-card">
+              {hardwareOnline ? (
                 <Loader2 size={20} className="spinning" />
-                Menyimpan Transaksi...
-              </>
-            ) : (
-              <>
-                <CheckCircle2 size={20} />
-                Selesaikan Penyetoran
-                <ArrowRight size={18} />
-              </>
-            )}
-          </button>
+              ) : (
+                <AlertTriangle size={20} />
+              )}
+              <div>
+                <strong>
+                  {hardwareOnline
+                    ? 'Menunggu penyelesaian dari mesin kiosk...'
+                    : 'Alat belum terhubung'}
+                </strong>
+                <span>
+                  {hardwareOnline
+                    ? 'Jangan tutup aplikasi. Saldo akan masuk otomatis setelah mesin menyimpan setoran.'
+                    : 'Periksa Raspberry Pi, broker MQTT, dan jaringan. Halaman ini akan memperbarui status otomatis.'}
+                </span>
+              </div>
+            </div>
+          )}
 
           <button
             className="btn-cancel-deposit"

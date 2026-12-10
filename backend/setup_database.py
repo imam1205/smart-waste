@@ -8,15 +8,24 @@ import pymysql
 import bcrypt
 import sys
 import os
+from dotenv import load_dotenv
+
+if sys.platform == "win32":
+    try:
+        sys.stdout.reconfigure(encoding="utf-8")
+        sys.stderr.reconfigure(encoding="utf-8")
+    except Exception:
+        pass
 
 sys.path.append(os.path.dirname(__file__))
+load_dotenv()
 
 # ── Konfigurasi database ─────────────────────────────────────────────────────
-DB_HOST = "localhost"
-DB_PORT = 3306
-DB_USER = "root"
-DB_PASS = "Root@1234"
-DB_NAME = "smart_waste"
+DB_HOST = os.getenv("DB_HOST", "localhost")
+DB_PORT = int(os.getenv("DB_PORT", 3306))
+DB_USER = os.getenv("DB_USER", "root")
+DB_PASS = os.getenv("DB_PASS", "")
+DB_NAME = os.getenv("DB_NAME", "smart_waste")
 
 print("=" * 60)
 print("  Smart Waste - Database Setup (ERD Baru)")
@@ -35,7 +44,7 @@ try:
     print("      ✅ Koneksi MySQL berhasil!")
 except Exception as e:
     print(f"      ❌ Gagal koneksi ke MySQL: {e}")
-    print(f"\n      Pastikan MySQL berjalan dan password root = '{DB_PASS}'")
+    print(f"\n      Pastikan MySQL berjalan (user: '{DB_USER}', password: '{DB_PASS}')")
     sys.exit(1)
 
 print(f"\n[2/4] Membuat ulang database '{DB_NAME}'...")

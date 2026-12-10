@@ -1,0 +1,79 @@
+@startuml sequence_user_deposit
+skinparam dpi 160
+skinparam shadowing false
+skinparam sequence {
+  ArrowColor #2E7D32
+  ActorBorderColor #EF6C00
+  ActorBackgroundColor #FFF8E1
+  LifeLineBorderColor #9CCC65
+  LifeLineBackgroundColor #F1F8E9
+  ParticipantBorderColor #2E7D32
+  ParticipantBackgroundColor #E8F5E9
+  GroupBorderColor #9CCC65
+  GroupBackgroundColor #F7FBF3
+  DividerBackgroundColor #DCEDC8
+}
+autonumber
+title Diagram Sekuens — Pelanggan Menyetor Minyak Jelantah (End-to-End)
+
+actor "Pelanggan" as User
+participant "Aplikasi Mobile\n(React + Capacitor)" as App
+participant "Mesin Kiosk\n(Raspberry Pi)" as Kiosk
+participant "Backend API\n(FastAPI)" as API
+database "Database\n(MySQL)" as DB
+participant "MQTT Broker\n(Mosquitto)" as MQTT
+participant "Sensor ESP32-S3" as ESP
+
+== Pembuatan QR sekali pakai ==
+User -> App : Buka halaman "Kode QR"
+App -> API : GET /qr/generate (Bearer JWT)
+API -> API : Buat JWT berisi id_user, id_pelanggan, jti
+API -> DB : INSERT qr_tokens (is_used = false)
+API --> App : { token, expires_in: 900 }
+App --> User : Tampilkan QR Code
+
+loop Polling setiap 2 detik
+  App -> API : GET /qr/status/{jti}
+  API -> DB : SELECT qr_tokens WHERE token_jti
+  API --> App : { is_used, is_expired, used_at }
+end
+
+== Validasi QR di mesin kiosk ==
+User -> Kiosk : Arahkan QR ke kamera mesin
+Kiosk -> API : POST /qr/scan { token }
+API -> API : Verifikasi JWT dan tipe "qr_deposit"
+API -> DB : SELECT qr_tokens BY jti
+alt Token valid dan belum dipakai
+  API -> DB : UPDATE qr_tokens SET is_used = true, used_at = now()
+  API --> Kiosk : { status: "success", id_pelanggan }
+  Kiosk -> Kiosk : Buka katup penampung
+
+  == Penimbangan minyak ==
+  User -> Kiosk : Tuangkan minyak jelantah
+  ESP -> MQTT : Publish loadcell/<device>/data
+  MQTT -> API : on_message() -> simpan cache berat realtime
+  loop Selama proses penuangan
+    App -> API : GET /sotran-minyak/live-scale/esp32s3-01
+    API --> App : { weight, is_online, last_updated }
+  end
+  Kiosk -> Kiosk : Tunggu berat stabil ± 2,5 detik
+  Kiosk -> API : POST /sotran-minyak/scan { id_pelanggan, weight }
+
+  == Pencatatan setoran dan reward ==
+  API -> DB : SELECT harga_minyak terkini
+  API -> API : reward = (weight / 1000) x harga_per_kg
+  API -> DB : INSERT sotran_minyak
+  API -> DB : UPDATE simpanana_minyak_pelanggan (saldo, total setoran)
+  API -> DB : UPDATE devices (current_weight, status)
+  API --> Kiosk : { setoran, saldo_baru, device_status }
+
+  App -> API : GET /sotran-minyak/my (polling)
+  API -> DB : SELECT sotran_minyak WHERE id_pelanggan
+  API --> App : Daftar setoran terbaru
+  App --> User : Halaman sukses + struk digital
+else Token tidak valid / sudah dipakai / kedaluwarsa
+  API --> Kiosk : HTTP 400/401 { detail }
+  Kiosk --> User : Pesan gagal, katup tetap tertutup
+end
+
+@enduml

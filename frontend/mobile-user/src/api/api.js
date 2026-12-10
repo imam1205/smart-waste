@@ -11,6 +11,7 @@ const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 function getHeaders(includeAuth = false) {
   const headers = {
     'Content-Type': 'application/json',
+    'ngrok-skip-browser-warning': '1',
   };
   if (includeAuth) {
     const token = localStorage.getItem('token');
@@ -92,6 +93,14 @@ export async function getQRData() {
 
 export async function generateQRToken() {
   const response = await fetch(`${API_BASE_URL}/qr/generate`, {
+    method: 'GET',
+    headers: getHeaders(true),
+  });
+  return handleResponse(response);
+}
+
+export async function checkQRTokenStatus(tokenJti) {
+  const response = await fetch(`${API_BASE_URL}/qr/status/${tokenJti}`, {
     method: 'GET',
     headers: getHeaders(true),
   });

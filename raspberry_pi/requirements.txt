@@ -1,0 +1,8 @@
+# Raspberry Pi kiosk dependencies
+opencv-python==4.10.0.84
+pyzbar==0.1.9
+requests==2.32.3
+paho-mqtt==2.1.0
+
+# Di Raspberry Pi OS, pyzbar juga membutuhkan paket sistem:
+#   sudo apt install libzbar0

@@ -1,5 +1,19 @@
 apply plugin: 'com.android.application'
 
+def keystorePropertiesFile = rootProject.file("keystore.properties")
+def keystoreProperties = new Properties()
+if (keystorePropertiesFile.exists()) {
+    keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
+}
+
+configurations.all {
+    resolutionStrategy {
+        force 'org.jetbrains.kotlin:kotlin-stdlib:1.8.22'
+        force 'org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.8.22'
+        force 'org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.8.22'
+    }
+}
+
 android {
     namespace "com.smartwaste.app"
     compileSdk rootProject.ext.compileSdkVersion
@@ -16,10 +30,43 @@ android {
             ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        release {
+            if (keystorePropertiesFile.exists()) {
+                storeFile rootProject.file(keystoreProperties['storeFile'])
+                storePassword keystoreProperties['storePassword']
+                keyAlias keystoreProperties['keyAlias']
+                keyPassword keystoreProperties['keyPassword']
+            }
+        }
+    }
+
+    flavorDimensions "appVariant"
+    productFlavors {
+        simulation {
+            dimension "appVariant"
+            applicationIdSuffix ".simulation"
+            versionCode 1
+            versionName "1.0.0-simulasi"
+            resValue "string", "app_name", "Smart Waste Simulasi"
+            resValue "string", "title_activity_main", "Smart Waste Simulasi"
+        }
+        production {
+            dimension "appVariant"
+            versionCode 2
+            versionName "1.0.0"
+            resValue "string", "app_name", "Smart Waste"
+            resValue "string", "title_activity_main", "Smart Waste"
+        }
+    }
+
     buildTypes {
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            if (keystorePropertiesFile.exists()) {
+                signingConfig signingConfigs.release
+            }
         }
     }
 }

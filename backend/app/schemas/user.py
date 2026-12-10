@@ -40,9 +40,13 @@ class UserWithPelangganResponse(BaseModel):
     """Schema response data user lengkap dengan data pelanggan."""
 
     id_user: int
+    id_pelanggan: Optional[int] = None
     username: str
     email: str
     role: str
+    nama: Optional[str] = None
+    hp: Optional[str] = None
+    balance: Optional[float] = None
     pelanggan: Optional["PelangganInfo"] = None
 
     class Config:

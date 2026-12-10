@@ -22,6 +22,10 @@ import {
 import toast from 'react-hot-toast';
 import './DepositSuccessPage.css';
 
+// Dibaca langsung dari env agar Vite bisa membuang kode mode yang tidak dipakai
+// saat build (tree-shaking).
+const IS_SIMULATION = import.meta.env.VITE_APP_MODE === 'simulation';
+
 export default function DepositSuccessPage() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -157,6 +161,23 @@ Status: Berhasil Terkredit
 
       {/* Main Content */}
       <div className="page-content">
+        {IS_SIMULATION && (
+          <div style={{
+            background: '#FEF3C7',
+            border: '1px solid #FDE68A',
+            color: '#92400E',
+            borderRadius: 12,
+            padding: '10px 14px',
+            fontSize: 11,
+            lineHeight: 1.5,
+            marginBottom: 12,
+            textAlign: 'left',
+          }}>
+            <strong>MODE SIMULASI.</strong> Struk ini dihasilkan dari alur demo,
+            bukan dari mesin kiosk fisik.
+          </div>
+        )}
+
         {/* Hero Reward Card */}
         <div className="success-hero-card animate-fade-in-up delay-1">
           <span className="hero-reward-tag">TOTAL REWARD DITERIMA</span>

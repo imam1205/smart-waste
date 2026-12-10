@@ -1,0 +1,73 @@
+@startuml sequence_admin_monitoring
+skinparam dpi 160
+skinparam shadowing false
+skinparam sequence {
+  ArrowColor #EF6C00
+  ActorBorderColor #EF6C00
+  ActorBackgroundColor #FFF8E1
+  LifeLineBorderColor #FFCC80
+  LifeLineBackgroundColor #FFF3E0
+  ParticipantBorderColor #EF6C00
+  ParticipantBackgroundColor #FFF8E1
+  GroupBorderColor #FFCC80
+  GroupBackgroundColor #FFFDF7
+}
+autonumber
+title Diagram Sekuens — Admin Memantau Perangkat dan Mereset Penampung
+
+actor "Admin" as Admin
+participant "Web Admin\n(React + Vite)" as Web
+participant "Backend API\n(FastAPI)" as API
+database "Database\n(MySQL)" as DB
+
+== Autentikasi admin ==
+Admin -> Web : Isi email dan password
+Web -> API : POST /auth/login { email, password }
+API -> DB : SELECT user WHERE email
+DB --> API : user (role = "admin")
+API -> API : verify_password() + buat JWT
+API --> Web : { access_token, token_type: "bearer" }
+Web --> Admin : Tampilkan Dashboard Monitoring
+
+== Monitoring berkala ==
+Web -> API : GET /admin/device/status (Bearer JWT)
+API -> API : get_current_user() + require_admin()
+API -> DB : SELECT devices
+DB --> API : data perangkat
+API --> Web : { current_weight, capacity, fill_percentage, status }
+Web --> Admin : Gauge + metrik + sisa kapasitas
+
+loop Setiap 15 detik
+  Web -> API : GET /admin/device/status
+  API -> DB : SELECT devices
+  API --> Web : status terbaru
+  alt Status penuh atau fill_percentage >= 100%
+    Web --> Admin : Banner merah + notifikasi browser
+    Admin -> Admin : Ganti jeriken di lokasi perangkat
+    Admin -> Web : Klik "Konfirmasi Penampung Diganti"
+    Web -> API : POST /admin/device/reset-container
+    API -> API : require_admin()
+    API -> DB : UPDATE devices SET current_weight = 0, status = "normal"
+    API --> Web : { device }
+    Web --> Admin : Toast sukses, status kembali normal
+  else Status normal
+    Web --> Admin : Indikator hijau
+  end
+end
+
+opt Ubah pengaturan perangkat
+  Admin -> Web : Buka modal "Pengaturan"
+  Web -> API : PATCH /admin/device/settings { name, location, capacity }
+  API -> API : Validasi kapasitas > 0
+  API -> DB : UPDATE devices
+  API --> Web : { message, device }
+  Web --> Admin : Toast "Pengaturan disimpan"
+end
+
+note over Web, API
+  Panel admin saat ini juga memanggil endpoint laporan
+  /admin/deposits dan /admin/deposits/stats. Endpoint tersebut
+  belum terdaftar di backend (lihat bagian Catatan di README).
+end note
+
+@enduml

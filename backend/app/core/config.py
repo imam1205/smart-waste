@@ -9,7 +9,7 @@ class Settings:
 
     DATABASE_URL: str = os.getenv(
         "DATABASE_URL",
-        "mysql+pymysql://root:Root%401234@localhost:3306/smart_waste"
+        "mysql+pymysql://root:@localhost:3306/smart_waste"
     )
     SECRET_KEY: str = os.getenv(
         "SECRET_KEY",

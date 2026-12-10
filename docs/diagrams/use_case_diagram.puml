@@ -1,0 +1,91 @@
+@startuml use_case_diagram
+skinparam dpi 150
+left to right direction
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam nodesep 25
+skinparam ranksep 55
+skinparam usecase {
+  BackgroundColor #E8F5E9
+  BorderColor #2E7D32
+  FontColor #1B5E20
+  FontSize 14
+  ArrowColor #558B2F
+}
+skinparam actor {
+  BackgroundColor #FFF8E1
+  BorderColor #EF6C00
+  FontColor #4E342E
+  FontSize 14
+}
+skinparam rectangle {
+  BackgroundColor #FAFAFA
+  BorderColor #33691E
+  FontColor #1B5E20
+  FontStyle bold
+  FontSize 15
+}
+title Diagram Use Case — Smart Waste System
+
+actor "Pelanggan" as User
+actor "Admin" as Admin
+actor "Mesin Kiosk\n(Raspberry Pi)" as Kiosk
+
+rectangle "Smart Waste System" {
+
+  rectangle "Fitur Pelanggan" {
+    usecase "Registrasi & login akun" as UC01
+    usecase "Kelola profil & data usaha" as UC02
+    usecase "Lihat saldo & riwayat setoran" as UC03
+    usecase "Setor minyak jelantah" as UC04
+    usecase "Tarik saldo ke e-wallet" as UC05
+  }
+
+  rectangle "Fitur Admin" {
+    usecase "Login admin" as UC10
+    usecase "Monitoring & notifikasi\npenampung realtime" as UC11
+    usecase "Reset penampung\nsetelah ganti jeriken" as UC12
+    usecase "Pengaturan perangkat IoT" as UC13
+    usecase "Laporan & statistik deposit" as UC14
+    usecase "Kelola harga minyak\n& data pelanggan" as UC15
+  }
+
+  rectangle "Fitur Mesin Kiosk" {
+    usecase "Pindai QR pelanggan" as UC20
+    usecase "Buka katup & timbang minyak" as UC21
+    usecase "Kirim data setoran" as UC22
+  }
+}
+
+' ── Hubungan aktor pelanggan ──────────────────────────
+User --> UC01
+User --> UC02
+User --> UC03
+User --> UC04
+User --> UC05
+
+UC04 ..> UC20 : <<include>>
+UC04 ..> UC21 : <<include>>
+UC04 ..> UC22 : <<include>>
+
+' ── Hubungan aktor admin ──────────────────────────────
+Admin --> UC10
+Admin --> UC11
+Admin --> UC12
+Admin --> UC13
+Admin --> UC14
+Admin --> UC15
+
+' ── Hubungan aktor kiosk ──────────────────────────────
+Kiosk --> UC20
+Kiosk --> UC21
+Kiosk --> UC22
+
+note right of Admin
+  Semua fitur admin hanya dapat diakses
+  setelah login sebagai pengguna ber-role "admin".
+  Endpoint perangkat memakai JWT yang sama
+  dengan autentikasi pengguna.
+end note
+
+@enduml

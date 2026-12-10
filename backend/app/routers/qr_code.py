@@ -14,6 +14,7 @@ from app.crud.qr_token import (
     mark_qr_token_as_used,
 )
 from app.models.user import User
+from app.models.qr_token import QRToken
 
 router = APIRouter(prefix="/qr", tags=["QR Code"])
 
@@ -124,3 +125,37 @@ def scan_qr_token(token_data: Dict[str, str], db: Session = Depends(get_db)):
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Token QR tidak valid atau sudah kedaluwarsa",
         )
+
+
+@router.get("/status/{token_jti}", response_model=Dict[str, Any])
+def check_qr_token_status(
+    token_jti: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """
+    Endpoint untuk mobile app mengecek apakah token QR sudah di-scan oleh mesin IoT.
+    Mobile app memanggilnya secara polling setelah QR code ditampilkan, sehingga
+    ketika mesin scan dan backend menandai token sebagai `is_used=True`,
+    mobile app otomatis mendeteksi dan berpindah ke halaman proses deposit.
+    """
+    qr_record = get_qr_token_by_jti(db, token_jti)
+    if not qr_record:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Token QR tidak ditemukan",
+        )
+
+    # Pastikan user hanya bisa cek token miliknya sendiri
+    if qr_record.id_user != current_user.id_user:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Tidak diizinkan mengakses token ini",
+        )
+
+    return {
+        "token_jti": token_jti,
+        "is_used": qr_record.is_used,
+        "used_at": str(qr_record.used_at) if qr_record.used_at else None,
+        "is_expired": qr_record.expires_at < datetime.now(timezone.utc).replace(tzinfo=None),
+    }

@@ -1,0 +1,207 @@
+@startuml class_diagram
+skinparam dpi 150
+skinparam shadowing false
+skinparam roundCorner 8
+skinparam classAttributeIconSize 0
+skinparam classFontSize 12
+skinparam classFontStyle bold
+skinparam classHeaderFontSize 13
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #1B5E20
+  HeaderBackgroundColor #C8E6C9
+  ArrowColor #33691E
+}
+skinparam package {
+  BackgroundColor #F7FBF3
+  BorderColor #7CB342
+  FontColor #33691E
+  FontStyle bold
+}
+hide empty members
+title Diagram Kelas — Smart Waste System
+
+package "Model / Entitas — SQLAlchemy" as ENT #F1F8E9 {
+
+  class Pelanggan {
+    - id_pelanggan : BigInteger [PK]
+    - nm_pelanggan : String
+    - nik_ktp : String
+    - hp : String
+    - alamat_ktp : String
+    + __repr__() : String
+  }
+
+  class User {
+    - id_user : BigInteger [PK]
+    - id_pelanggan : BigInteger [FK]
+    - username : String
+    - password : String (bcrypt)
+    - email : String
+    - role : String {pelanggan|admin}
+    + __repr__() : String
+  }
+
+  class Usaha {
+    - id_usaha : BigInteger [PK]
+    - id_pelanggan : BigInteger [FK]
+    - nm_usaha : String
+    - alamat_usaha : String
+  }
+
+  class SotoranMinyak {
+    - id_storan_minyak : BigInteger [PK]
+    - id_pelanggan : BigInteger [FK]
+    - tgl_setoran_minyak : Date
+    - jam_storan_minyak : Time
+    - qty_stor : Float (gram)
+    - harga_storan_minyak : Float (Rp)
+  }
+
+  class TarikDana {
+    - id_tarik_dana : BigInteger [PK]
+    - id_pelanggan : BigInteger [FK]
+    - tgl_tarik_dana : Date
+    - waktu_tarik_dana : Time
+    - qty_tarik_dana : Float
+    - nominal_tarik_dana : Float (Rp)
+  }
+
+  class HargaMinyak {
+    - id_harga_minyak : Integer [PK]
+    - harga_minyak : Float (Rp/kg)
+  }
+
+  class SimpananMinyakPelanggan {
+    - id_simpanan_minyak_pelanggan : BigInteger [PK]
+    - id_pelanggan : BigInteger [FK]
+    - nominal_uang_dimiliki : Float
+    - total_stor_minyak : Float
+    - total_tarik_uang_dimiki : Float
+  }
+
+  class Device {
+    - id : Integer [PK]
+    - name : String
+    - location : String
+    - current_weight : Float (gram)
+    - capacity : Float (gram)
+    - status : DeviceStatus
+    - last_updated : DateTime
+    - created_at : DateTime
+    + fill_percentage : float
+    + is_full : bool
+  }
+
+  enum DeviceStatus {
+    normal
+    penuh
+    perlu_ganti
+  }
+
+  class QRToken {
+    - id_qr_token : BigInteger [PK]
+    - token_jti : String [unique]
+    - id_user : BigInteger [FK]
+    - is_used : Boolean
+    - created_at : DateTime
+    - expires_at : DateTime
+    - used_at : DateTime
+    + __repr__() : String
+  }
+}
+
+package "Lapisan API — FastAPI Router" as API #E8F5E9 {
+
+  class AuthRouter {
+    + POST /auth/register
+    + POST /auth/login
+    + GET /auth/me
+  }
+
+  class QRCodeRouter {
+    + GET /qr/generate
+    + POST /qr/scan
+    + GET /qr/status/{jti}
+  }
+
+  class DepositRouter {
+    + POST /sotran-minyak/scan
+    + GET /sotran-minyak/my
+    + GET /sotran-minyak/device-status
+    + GET /sotran-minyak/live-scale
+  }
+
+  class WithdrawalRouter {
+    + POST /tarik-dana/request
+    + GET /tarik-dana/history
+  }
+
+  class AdminDeviceRouter {
+    + GET /admin/device/status
+    + POST /admin/device/reset-container
+    + PATCH /admin/device/settings
+  }
+}
+
+package "Lapisan Layanan / Utilitas" as SVC #FFFDE7 {
+
+  class SecurityService {
+    + hash_password(plain) : str
+    + verify_password(plain, hash) : bool
+    + create_access_token(data, expires) : str
+    + get_current_user(token, db) : User
+  }
+
+  class MQTTService {
+    + start_mqtt()
+    + stop_mqtt()
+    + on_message(topic, payload)
+    + get_device_scale(device_id) : dict
+  }
+
+  class XenditService {
+    + create_ewallet_disbursement(...) : dict
+    + get_disbursement_status(id) : dict
+  }
+
+  class CRUDSetoran {
+    + create_setoran(db, id_pelanggan, qty) : SotoranMinyak
+    + get_harga_minyak_terkini(db) : float
+  }
+
+  class CRUDTarikDana {
+    + create_tarik_dana(db, id_pelanggan, nominal) : TarikDana
+  }
+}
+
+' ── Relasi domain ───────────────────────────────────────────────
+Pelanggan "1" -- "0..1" User : memiliki akun >
+Pelanggan "1" -- "0..*" Usaha : memiliki >
+Pelanggan "1" -- "0..*" SotoranMinyak : melakukan >
+Pelanggan "1" -- "0..*" TarikDana : mengajukan >
+Pelanggan "1" -- "1" SimpananMinyakPelanggan : ringkasan saldo >
+User "1" -- "0..*" QRToken : membuat >
+Device --> DeviceStatus : menggunakan >
+HargaMinyak "1" ..> "0..*" SotoranMinyak : harga acuan >
+
+' ── Relasi layanan ──────────────────────────────────────────────
+AuthRouter ..> SecurityService : menggunakan
+QRCodeRouter ..> SecurityService : verifikasi token
+DepositRouter ..> CRUDSetoran : memanggil
+DepositRouter ..> MQTTService : baca berat realtime
+WithdrawalRouter ..> CRUDTarikDana : memanggil
+WithdrawalRouter ..> XenditService : (rencana integrasi)
+SecurityService ..> User : autentikasi
+CRUDSetoran ..> SotoranMinyak : membuat/mengubah
+CRUDSetoran ..> SimpananMinyakPelanggan : mengubah saldo
+CRUDTarikDana ..> TarikDana : membuat
+CRUDTarikDana ..> SimpananMinyakPelanggan : mengurangi saldo
+AdminDeviceRouter ..> Device : membaca/mengubah
+
+note bottom of XenditService
+  Modul sudah tersedia, tetapi endpoint penarikan
+  saat ini baru mencatat transaksi internal.
+end note
+
+@enduml

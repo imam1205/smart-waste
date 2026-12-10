@@ -7,6 +7,7 @@ from app.core.database import get_db
 from app.core.config import settings
 from app.core.security import verify_password, create_access_token, get_current_user
 from app.crud.user import get_user_by_email, get_user_by_username, create_user
+from app.crud.simpanan_minyak_pelanggan import get_or_create_simpanan
 from app.schemas.user import (
     UserCreate,
     UserLogin,
@@ -100,13 +101,19 @@ def login(user_data: UserLogin, db: Session = Depends(get_db)):
     summary="Get Profil User",
     description="Mendapatkan data profil user yang sedang login beserta data pelanggan.",
 )
-def get_me(current_user: User = Depends(get_current_user)):
+def get_me(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
     """
     Mendapatkan profil user yang sedang login.
 
     **Autentikasi diperlukan**: Bearer Token (JWT)
     """
     pelanggan_info = None
+    nama = None
+    hp = None
+    balance = None
     if current_user.pelanggan:
         pelanggan_info = PelangganInfo(
             id_pelanggan=current_user.pelanggan.id_pelanggan,
@@ -115,11 +122,19 @@ def get_me(current_user: User = Depends(get_current_user)):
             hp=current_user.pelanggan.hp,
             alamat_ktp=current_user.pelanggan.alamat_ktp,
         )
+        nama = current_user.pelanggan.nm_pelanggan
+        hp = current_user.pelanggan.hp
+        simpanan = get_or_create_simpanan(db, current_user.pelanggan.id_pelanggan)
+        balance = simpanan.nominal_uang_dimiliki
 
     return UserWithPelangganResponse(
         id_user=current_user.id_user,
+        id_pelanggan=current_user.id_pelanggan,
         username=current_user.username,
         email=current_user.email,
         role=current_user.role,
+        nama=nama,
+        hp=hp,
+        balance=balance,
         pelanggan=pelanggan_info,
     )

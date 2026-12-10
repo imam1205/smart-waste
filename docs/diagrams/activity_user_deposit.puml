@@ -1,0 +1,46 @@
+@startuml activity_user_deposit
+skinparam dpi 150
+skinparam shadowing false
+skinparam ActivityBackgroundColor #E8F5E9
+skinparam ActivityBorderColor #2E7D32
+skinparam ActivityDiamondBackgroundColor #FFF8E1
+skinparam ActivityDiamondBorderColor #EF6C00
+skinparam ActivityFontSize 13
+skinparam ArrowColor #558B2F
+title Diagram Aktivitas — Pelanggan Menyetor Minyak Jelantah
+
+start
+:Buka aplikasi dan login;
+:Buka halaman "Kode QR";
+:Aplikasi meminta GET /qr/generate;
+:Backend membuat JWT (jti, berlaku 15 menit)\ndan menyimpan QRToken (is_used = false);
+:Aplikasi menampilkan QR Code;
+:Aplikasi polling GET /qr/status/{jti} tiap 2 detik;
+:Pelanggan mengarahkan QR ke kamera kiosk;
+:Mesin kiosk memindai QR lalu POST /qr/scan;
+:Backend memverifikasi JWT dan mengecek jti;
+if (Token valid dan belum dipakai?) then (ya)
+  :Backend menandai token is_used = true;
+  :Mesin kiosk membuka katup penampung;
+  :Pelanggan menuangkan minyak jelantah;
+  :Sensor ESP32-S3 mengirim berat via MQTT;
+  :Backend menyimpan berat realtime di cache;
+  :Mesin kiosk menunggu berat stabil ± 2,5 detik;
+  :Mesin kiosk POST /sotran-minyak/scan\n{ id_pelanggan, berat };
+  :Backend mengambil harga minyak terkini;
+  :Backend menghitung reward =\n(berat gram / 1000) x harga per kg;
+  :Backend menyimpan SotoranMinyak;
+  :Backend memperbarui saldo pelanggan;
+  :Backend memperbarui berat dan status Device;
+  :Aplikasi mendeteksi setoran baru lewat polling;
+  :Tampilkan halaman sukses dan struk digital;
+  :Pelanggan menerima reward;
+  stop
+else (tidak valid / sudah dipakai / kedaluwarsa)
+  :Backend mengembalikan HTTP 400 atau 401;
+  :Mesin kiosk menampilkan pesan gagal\ndan katup tetap tertutup;
+  :Pelanggan membuat QR baru atau\nmenghubungi petugas;
+  stop
+endif
+
+@enduml
